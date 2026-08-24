@@ -4,7 +4,8 @@ import { Game, GOAL } from './js/game.js';
 import { Renderer, BASE_W, BASE_H } from './js/render.js';
 import { Sfx } from './js/audio.js';
 import { UI } from './js/ui.js';
-import { createStorage } from './js/storage.js';
+import { Profile } from './js/profile.js';
+import { LocalStorage, RestStorage, SessionExpired, storageFor, compareSaves } from './js/storage.js';
 import * as fmt from './js/format.js';
 import { CROPS } from './js/data.js';
 
@@ -26,16 +27,34 @@ const canvas = document.getElementById('farm');
 const game = new Game();
 const sfx = new Sfx();
 const renderer = new Renderer(canvas, game);
-const storage = createStorage();
+const profile = new Profile();
+let storage = new LocalStorage();
 let ui;
 
 boot();
 
 async function boot() {
-  const saved = await storage.load();
+  await profile.init();
+  storage = storageFor(profile);
+
+  let saved = null;
+  try {
+    saved = await storage.load();
+  } catch (err) {
+    // сессия могла протухнуть, пока вкладка была закрыта
+    if (err instanceof SessionExpired) {
+      profile.player = null;
+      storage = new LocalStorage();
+      saved = await storage.load();
+    } else {
+      console.warn('[boot] не удалось прочитать сейв:', err);
+    }
+  }
   if (saved) game.load(saved);
 
-  ui = new UI(game, sfx, renderer);
+  ui = new UI(game, sfx, renderer, profile, {
+    signIn, signOut, reset: resetProgress, renamePlayer, save
+  });
   document.title = game.state.farmName;
   fitCanvas();
 
@@ -53,6 +72,10 @@ async function boot() {
     ui.toast(`Пока вас не было, ферма заработала ${fmt.money(game.offlineEarned)}.`);
   } else if (!saved) {
     ui.toast('Кликайте по полю, чтобы собирать урожай.');
+  }
+  // О рисках гостевого режима говорим прямо, но один раз за сессию вкладки
+  if (profile.isGuest && saved) {
+    setTimeout(() => ui.toast('Играете как гость: прогресс хранится только в этом браузере.', 6000), 5000);
   }
 
   requestAnimationFrame(loop);
@@ -207,28 +230,6 @@ function bindInput() {
     if (!sfx.muted) sfx.unlock();
   });
 
-  document.getElementById('reset').addEventListener('click', () => {
-    ui.modal({
-      title: 'Начать заново?',
-      text: 'Прогресс, поля и апгрейды будут стёрты. Отменить это нельзя.',
-      actions: [
-        { label: 'Отмена' },
-        {
-          label: 'Стереть',
-          primary: true,
-          onClick: async () => {
-            await storage.clear();
-            game.reset();
-            ui.upgradeSig = '';
-            ui.sync();
-            document.title = game.state.farmName;
-            ui.toast('Ферма заложена заново.');
-          }
-        }
-      ]
-    });
-  });
-
   document.getElementById('modal').addEventListener('click', (e) => {
     if (e.target.id === 'modal') ui.closeModal();
   });
@@ -270,6 +271,110 @@ function applyCheat(cheat) {
   save();
 }
 
+// ── аккаунт ────────────────────────────────────────────────────────────────
+/** Вход: сверяем гостевую ферму с той, что уже лежит в аккаунте. */
+async function signIn(credential) {
+  try {
+    await profile.signIn(credential);
+  } catch (err) {
+    ui.toast(`Не удалось войти: ${err.message}`);
+    return;
+  }
+
+  ui.closeSettings();
+  const guestFarm = game.toState();
+  const server = new RestStorage();
+  let cloud = null;
+  try {
+    cloud = await server.load();
+  } catch (err) {
+    console.warn('[auth] сейв из аккаунта не прочитался:', err);
+  }
+
+  const keepLocal = async () => {
+    storage = server;
+    await storage.save(guestFarm);
+    ui.toast('Ферма перенесена в аккаунт.');
+    finishAuthSwitch();
+  };
+  const takeCloud = async () => {
+    storage = server;
+    game.load(cloud);
+    ui.toast(`С возвращением! Ферма из аккаунта: ${fmt.money(game.state.money)}.`);
+    finishAuthSwitch();
+  };
+
+  switch (compareSaves(guestFarm, cloud)) {
+    case 'local':
+      await keepLocal();
+      break;
+    case 'cloud':
+      await takeCloud();
+      break;
+    default:
+      ui.modal({
+        title: 'Какую ферму оставить?',
+        text: `Здесь заработано ${fmt.money(guestFarm.totalEarned)}, `
+            + `в аккаунте — ${fmt.money(cloud.totalEarned)}. Вторая будет стёрта.`,
+        actions: [
+          { label: 'Из аккаунта', onClick: takeCloud },
+          { label: 'Здешнюю', primary: true, onClick: keepLocal }
+        ]
+      });
+  }
+}
+
+function finishAuthSwitch() {
+  ui.syncAccount();
+  ui.upgradeSig = '';
+  ui.sync();
+  document.title = game.state.farmName;
+  save();
+}
+
+/** Выход: ферму оставляем в браузере, чтобы игра не прерывалась. */
+async function signOut() {
+  try {
+    await profile.signOut();
+  } catch (err) {
+    ui.toast(`Не удалось выйти: ${err.message}`);
+    return;
+  }
+  storage = new LocalStorage();
+  await storage.save(game.toState());
+  ui.closeSettings();
+  ui.syncAccount();
+  ui.sync();
+  ui.toast('Вы вышли. Ферма осталась в этом браузере — прогресс снова гостевой.');
+}
+
+async function renamePlayer(name) {
+  try {
+    const applied = await profile.rename(name);
+    ui.toast(`Теперь вы ${applied}.`);
+    return applied;
+  } catch (err) {
+    ui.toast(`Не удалось сменить имя: ${err.message}`);
+    return null;
+  }
+}
+
+async function resetProgress() {
+  try {
+    await storage.clear();
+  } catch (err) {
+    console.warn('[reset] сервер не ответил:', err);
+  }
+  if (!profile.isGuest) await new LocalStorage().clear();
+
+  game.reset();
+  ui.upgradeSig = '';
+  ui.sync();
+  ui.syncAccount();
+  document.title = game.state.farmName;
+  ui.toast('Ферма заложена заново.');
+}
+
 function syncSoundButton() {
   const btn = document.getElementById('sound');
   btn.textContent = sfx.muted ? 'Звук выкл.' : 'Звук вкл.';
@@ -291,6 +396,19 @@ function onWin({ seconds }) {
   save();
 }
 
-function save() {
-  storage.save(game.toState());
+async function save() {
+  try {
+    await storage.save(game.toState());
+  } catch (err) {
+    if (!(err instanceof SessionExpired)) {
+      console.warn('[save] не удалось сохранить:', err);
+      return;
+    }
+    // кука протухла — не теряем ферму, продолжаем как гость
+    profile.player = null;
+    storage = new LocalStorage();
+    await storage.save(game.toState());
+    ui.syncAccount();
+    ui.toast('Сессия истекла. Ферма сохранена в браузере, войдите снова.');
+  }
 }

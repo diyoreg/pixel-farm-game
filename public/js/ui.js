@@ -8,10 +8,13 @@ import * as fmt from './format.js';
 const GOAL_SEGMENTS = 32;
 
 export class UI {
-  constructor(game, sfx, renderer) {
+  /** actions — обратные вызовы уровня приложения: вход, выход, сброс. */
+  constructor(game, sfx, renderer, profile, actions = {}) {
     this.game = game;
     this.sfx = sfx;
     this.renderer = renderer;
+    this.profile = profile;
+    this.actions = actions;
     this.bulk = 1;
     this.fieldRows = new Map();
     this.autoCards = new Map();
@@ -42,13 +45,27 @@ export class UI {
       modalText: document.getElementById('modal-text'),
       modalActions: document.getElementById('modal-actions'),
       toast: document.getElementById('toast'),
-      hint: document.getElementById('hint')
+      hint: document.getElementById('hint'),
+
+      account: document.getElementById('account'),
+      accountName: document.getElementById('account-name'),
+      settings: document.getElementById('settings'),
+      setAccount: document.getElementById('set-account'),
+      setPlayer: document.getElementById('set-player'),
+      setPlayerSave: document.getElementById('set-player-save'),
+      setFarm: document.getElementById('set-farm'),
+      setFarmSave: document.getElementById('set-farm-save'),
+      setStorage: document.getElementById('set-storage'),
+      setReset: document.getElementById('set-reset'),
+      setClose: document.getElementById('set-close')
     };
 
     this.buildGoal();
     this.buildFields();
     this.buildAutos();
     this.bindBulk();
+    this.bindSettings();
+    this.syncAccount();
     this.sync();
   }
 
@@ -301,6 +318,154 @@ export class UI {
       entry.row.classList.toggle('is-off', unlocked && u.cost > g.state.money);
     }
     this.el.upsNote.textContent = `${ready.length} доступно · ${g.state.upgrades.length} куплено`;
+  }
+
+  // ── аккаунт и настройки ──────────────────────────────────────────────────
+  bindSettings() {
+    const open = () => this.openSettings();
+    this.el.account.addEventListener('click', open);
+    document.getElementById('settings-open').addEventListener('click', open);
+    this.el.setClose.addEventListener('click', () => this.closeSettings());
+    this.el.settings.addEventListener('click', (e) => {
+      if (e.target === this.el.settings) this.closeSettings();
+    });
+
+    // ввод не должен улетать в игру: буквы там ловят читы, пробел собирает урожай
+    for (const input of [this.el.setPlayer, this.el.setFarm]) {
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          (input === this.el.setPlayer ? this.el.setPlayerSave : this.el.setFarmSave).click();
+        }
+      });
+    }
+
+    this.el.setPlayerSave.addEventListener('click', async () => {
+      const name = await this.actions.renamePlayer?.(this.el.setPlayer.value);
+      if (name) this.el.setPlayer.value = name;
+      this.syncAccount();
+      this.sfx.buy();
+    });
+
+    this.el.setFarmSave.addEventListener('click', () => {
+      const name = this.game.setFarmName(this.el.setFarm.value);
+      this.el.setFarm.value = name;
+      document.title = name;
+      this.actions.save?.();
+      this.sfx.buy();
+    });
+
+    this.el.setReset.addEventListener('click', () => {
+      this.modal({
+        title: 'Начать заново?',
+        text: this.profile.isGuest
+          ? 'Ферма, поля и апгрейды будут стёрты из этого браузера. Отменить это нельзя.'
+          : 'Ферма будет стёрта и на сервере, и здесь. Отменить это нельзя.',
+        actions: [
+          { label: 'Отмена' },
+          { label: 'Стереть', primary: true, onClick: () => this.actions.reset?.() }
+        ]
+      });
+    });
+  }
+
+  openSettings() {
+    this.el.setPlayer.value = this.profile.name;
+    this.el.setFarm.value = this.game.state.farmName;
+    this.renderAccount();
+    this.el.settings.classList.add('is-on');
+  }
+
+  closeSettings() {
+    this.el.settings.classList.remove('is-on');
+  }
+
+  /** Блок аккаунта: для гостя — честное предупреждение и кнопка Google. */
+  renderAccount() {
+    const box = this.el.setAccount;
+    const p = this.profile;
+    box.innerHTML = '';
+    this.el.setStorage.textContent = p.storageNote();
+
+    const label = document.createElement('p');
+    label.className = 'set-label';
+    label.textContent = 'Аккаунт';
+    box.appendChild(label);
+
+    if (p.player) {
+      const head = document.createElement('div');
+      head.className = 'set-account-head';
+      if (p.player.picture) {
+        const img = document.createElement('img');
+        img.className = 'set-avatar';
+        img.src = p.player.picture;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        head.appendChild(img);
+      }
+      const who = document.createElement('div');
+      who.className = 'set-account-who';
+      const name = document.createElement('span');
+      name.className = 'set-account-name';
+      name.textContent = p.player.name;
+      const mail = document.createElement('span');
+      mail.className = 'set-account-mail';
+      mail.textContent = p.player.email || 'Google';
+      who.append(name, mail);
+      head.appendChild(who);
+      box.appendChild(head);
+
+      const out = document.createElement('button');
+      out.type = 'button';
+      out.className = 'btn';
+      out.textContent = 'Выйти';
+      out.addEventListener('click', () => this.actions.signOut?.());
+      box.appendChild(out);
+      return;
+    }
+
+    const warn = document.createElement('p');
+    warn.className = 'set-note set-guest';
+    warn.innerHTML = '<b>Вы играете как гость.</b> Прогресс лежит только в этом браузере. '
+      + 'Очистка данных сайта, режим инкогнито или другой компьютер — и ферма начнётся заново. '
+      + 'Вход через Google перенесёт текущую ферму на сервер.';
+    box.appendChild(warn);
+
+    if (!p.online) {
+      const note = document.createElement('p');
+      note.className = 'set-note';
+      note.textContent = 'Сервер не отвечает — доступна только игра в этом браузере.';
+      box.appendChild(note);
+      return;
+    }
+
+    if (!p.config.authEnabled) {
+      const note = document.createElement('p');
+      note.className = 'set-note';
+      note.textContent = 'Вход через Google не настроен на сервере: не задан GOOGLE_CLIENT_ID.';
+      box.appendChild(note);
+      return;
+    }
+
+    const slot = document.createElement('div');
+    slot.className = 'google-slot';
+    box.appendChild(slot);
+    p.renderGoogleButton(slot, (credential) => this.actions.signIn?.(credential))
+      .catch((err) => {
+        slot.textContent = err.message;
+        slot.style.color = 'var(--ink-3)';
+        slot.style.fontSize = '9px';
+      });
+  }
+
+  syncAccount() {
+    const p = this.profile;
+    this.el.accountName.textContent = p.isGuest ? `Гость · ${p.guestName()}` : p.name;
+    this.el.account.classList.toggle('is-signed', !p.isGuest);
+    this.el.account.title = p.isGuest
+      ? 'Играете как гость — прогресс только в этом браузере. Открыть настройки'
+      : `Вход выполнен: ${p.player.email || p.player.name}. Открыть настройки`;
   }
 
   // ── прочее ───────────────────────────────────────────────────────────────

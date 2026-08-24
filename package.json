@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node --env-file=.env server.js"
   },
   "keywords": [
     "idle",
@@ -16,6 +16,8 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "express": "^4.22.2"
+    "express": "^4.22.2",
+    "google-auth-library": "^11.0.2",
+    "pg": "^8.23.0"
   }
 }

@@ -52,8 +52,14 @@
       </div>
 
       <div class="head-tools">
-        <button type="button" class="pbtn" id="sound" aria-pressed="true">Звук</button>
-        <button type="button" class="pbtn" id="reset">Сброс</button>
+        <button type="button" class="account" id="account" title="Настройки игрока">
+          <span class="account-dot" id="account-dot"></span>
+          <span class="account-name" id="account-name">Гость</span>
+        </button>
+        <div class="head-buttons">
+          <button type="button" class="pbtn" id="sound" aria-pressed="true">Звук</button>
+          <button type="button" class="pbtn" id="settings-open">Настройки</button>
+        </div>
       </div>
     </header>
 
@@ -97,6 +103,40 @@
       <div class="stat"><span class="stat-key">В игре</span><span class="stat-val" id="stat-time">0 с</span></div>
       <p class="hint" id="hint">Клик по полю — ручной сбор. Пробел работает так же.</p>
     </footer>
+  </div>
+
+  <div class="modal" id="settings">
+    <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Настройки</h2>
+
+      <section class="set-block" id="set-account"></section>
+
+      <section class="set-block">
+        <label class="set-label" for="set-player">Имя игрока</label>
+        <div class="set-row">
+          <input type="text" id="set-player" maxlength="40" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn" id="set-player-save">Сохранить</button>
+        </div>
+      </section>
+
+      <section class="set-block">
+        <label class="set-label" for="set-farm">Название фермы</label>
+        <div class="set-row">
+          <input type="text" id="set-farm" maxlength="24" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn" id="set-farm-save">Сохранить</button>
+        </div>
+      </section>
+
+      <section class="set-block">
+        <p class="set-label">Прогресс</p>
+        <p class="set-note" id="set-storage"></p>
+        <button type="button" class="btn btn-danger" id="set-reset">Сбросить прогресс</button>
+      </section>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" id="set-close">Закрыть</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal" id="modal">
