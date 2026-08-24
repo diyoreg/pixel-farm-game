@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ферма Чиназа</title>
+  <meta name="description" content="Пиксельная инкрементальная игра про ферму в Чиназе: хлопок, дыни, арбузы и рыбхозы.">
+  <link rel="preload" href="fonts/PublicPixel.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>🌾</text></svg>">
+</head>
+<body>
+  <div class="app">
+
+    <header class="head">
+      <div class="head-id">
+        <button type="button" class="brand" id="brand" title="Изменить название фермы">
+          <span class="brand-text" id="brand-text">Ферма Чиназа</span>
+          <svg class="pencil" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="5" y="0" width="2" height="1" fill="#f7e26b"/>
+            <rect x="4" y="1" width="1" height="1" fill="#f7e26b"/>
+            <rect x="5" y="1" width="1" height="1" fill="#ffc93c"/>
+            <rect x="6" y="1" width="1" height="1" fill="#a9761a"/>
+            <rect x="3" y="2" width="1" height="1" fill="#f7e26b"/>
+            <rect x="4" y="2" width="1" height="1" fill="#ffc93c"/>
+            <rect x="5" y="2" width="1" height="1" fill="#a9761a"/>
+            <rect x="2" y="3" width="1" height="1" fill="#f7e26b"/>
+            <rect x="3" y="3" width="1" height="1" fill="#ffc93c"/>
+            <rect x="4" y="3" width="1" height="1" fill="#a9761a"/>
+            <rect x="1" y="4" width="1" height="1" fill="#f7e26b"/>
+            <rect x="2" y="4" width="1" height="1" fill="#ffc93c"/>
+            <rect x="3" y="4" width="1" height="1" fill="#a9761a"/>
+            <rect x="0" y="5" width="1" height="1" fill="#ffffff"/>
+            <rect x="1" y="5" width="1" height="1" fill="#f7e26b"/>
+            <rect x="2" y="5" width="1" height="1" fill="#a9761a"/>
+            <rect x="0" y="6" width="1" height="1" fill="#ffffff"/>
+            <rect x="1" y="6" width="1" height="1" fill="#c9c9c9"/>
+            <rect x="0" y="7" width="1" height="1" fill="#6f6f6f"/>
+          </svg>
+        </button>
+        <p class="place">Ташкентская область, Чиназский район.</p>
+      </div>
+
+      <div class="head-goal">
+        <div class="goal-track" id="goal-track"></div>
+        <p class="goal-label" id="goal-label">0% до $1 млн</p>
+      </div>
+
+      <div class="head-wallet">
+        <p class="money" id="money">$0</p>
+        <p class="rate" id="rate">$0/с</p>
+      </div>
+
+      <div class="head-tools">
+        <button type="button" class="pbtn" id="sound" aria-pressed="true">Звук</button>
+        <button type="button" class="pbtn" id="reset">Сброс</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="stage">
+        <div class="stage-box" id="stage-box">
+          <!-- размер холста считает app.js: он зависит от свободного места -->
+          <canvas id="farm" width="16" height="9" aria-label="Пиксельная ферма"></canvas>
+        </div>
+      </section>
+
+      <section class="panel autos">
+        <h2 class="panel-title">Автоматизация<span class="panel-note" id="autos-note"></span></h2>
+        <div class="auto-grid" id="autos"></div>
+      </section>
+
+      <aside class="side">
+        <section class="panel fields">
+          <h2 class="panel-title">
+            Поля
+            <span class="seg" id="bulk">
+              <button type="button" data-bulk="1" class="is-active">×1</button>
+              <button type="button" data-bulk="10">×10</button>
+              <button type="button" data-bulk="max">макс</button>
+            </span>
+          </h2>
+          <div class="list" id="fields"></div>
+        </section>
+
+        <section class="panel ups">
+          <h2 class="panel-title">Апгрейды<span class="panel-note" id="ups-note"></span></h2>
+          <div class="list" id="upgrades"></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="stats">
+      <div class="stat"><span class="stat-key">Сбор за клик</span><span class="stat-val" id="stat-click">$1</span></div>
+      <div class="stat"><span class="stat-key">Автосбор</span><span class="stat-val" id="stat-auto">—</span></div>
+      <div class="stat"><span class="stat-key">Всего заработано</span><span class="stat-val" id="stat-total">$0</span></div>
+      <div class="stat"><span class="stat-key">В игре</span><span class="stat-val" id="stat-time">0 с</span></div>
+      <p class="hint" id="hint">Клик по полю — ручной сбор. Пробел работает так же.</p>
+    </footer>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h2 id="modal-title">Заголовок</h2>
+      <p id="modal-text">Текст</p>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
