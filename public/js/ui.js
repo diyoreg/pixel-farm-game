@@ -3,6 +3,7 @@
 
 import { CROPS, AUTOMATION, UPGRADES, CROP_BY_ID, GOAL } from './data.js';
 import { spriteIcon } from './render.js';
+import { enableMarquee } from './marquee.js';
 import * as fmt from './format.js';
 
 const GOAL_SEGMENTS = 32;
@@ -63,6 +64,10 @@ export class UI {
     this.buildGoal();
     this.buildFields();
     this.buildAutos();
+    // длинные названия и описания дочитываются наведением
+    enableMarquee(this.el.autos, '.auto', '.auto-name, .auto-hint');
+    enableMarquee(this.el.fields, '.item', '.item-name, .item-sub');
+    enableMarquee(this.el.upgrades, '.item', '.item-name, .item-sub');
     this.bindBulk();
     this.bindSettings();
     this.syncAccount();

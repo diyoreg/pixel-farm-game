@@ -551,6 +551,14 @@ button {
   background: var(--gold);
 }
 
+/* бегущая строка: пока текст листается, многоточие ни к чему */
+.is-marquee {
+  text-overflow: clip;
+  scrollbar-width: none;
+}
+
+.is-marquee::-webkit-scrollbar { display: none; }
+
 /* ── статистика ──────────────────────────────────────────────────────────── */
 .stats {
   display: flex;

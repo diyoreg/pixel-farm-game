@@ -805,9 +805,12 @@ export class Renderer {
   }
 
   tractor(x, y, dir = 1) {
+    // Базовый спрайт нарисован «носом влево»: кабина и большое ведущее колесо
+    // справа, малое переднее и выхлоп слева. Значит зеркалить надо при dir > 0,
+    // иначе трактор едет задом наперёд.
     const W = 15; // габарит спрайта — по нему зеркалим
     const r = (dx, dy, w, h, color) =>
-      this.px(x + (dir > 0 ? dx : W - dx - w), y + dy, w, h, color);
+      this.px(x + (dir > 0 ? W - dx - w : dx), y + dy, w, h, color);
     r(0, -6, 13, 6, C.tractor);
     r(0, -6, 13, 1, '#e06a4f');
     r(7, -12, 6, 6, C.tractorDark);
