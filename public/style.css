@@ -218,40 +218,6 @@ button {
 
 .head-buttons .pbtn { flex: 1; }
 
-/* чип аккаунта в шапке */
-.account {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
-  background: var(--bg-2);
-  border: 2px solid var(--line);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.05);
-  max-width: 220px;
-}
-
-.account:hover { border-color: var(--line-hi); }
-
-.account-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  background: var(--ink-3);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
-}
-
-.account.is-signed .account-dot { background: var(--lime); }
-
-.account-name {
-  font-size: 9px;
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.account.is-signed .account-name { color: var(--ink); }
-
 /* пиксельная кнопка */
 .pbtn {
   padding: 7px 12px;
@@ -710,58 +676,6 @@ button {
 }
 
 .set-row input:focus { border-color: var(--cyan); }
-
-.set-account-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.set-avatar {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  background: var(--panel-2);
-  border: 2px solid var(--line);
-  image-rendering: pixelated;
-  object-fit: cover;
-}
-
-.set-account-who { min-width: 0; }
-
-.set-account-name {
-  display: block;
-  font-size: 12px;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.set-account-mail {
-  display: block;
-  margin-top: 5px;
-  font-size: 8px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.set-guest {
-  padding: 10px;
-  margin-bottom: 12px;
-  background: rgba(255, 201, 60, 0.08);
-  border-left: 3px solid var(--gold);
-}
-
-.google-slot {
-  min-height: 44px;
-  display: flex;
-  justify-content: center;
-  color-scheme: light;
-}
 
 .btn-danger {
   color: var(--red);

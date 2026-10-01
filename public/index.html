@@ -52,10 +52,6 @@
       </div>
 
       <div class="head-tools">
-        <button type="button" class="account" id="account" title="Настройки игрока">
-          <span class="account-dot" id="account-dot"></span>
-          <span class="account-name" id="account-name">Гость</span>
-        </button>
         <div class="head-buttons">
           <button type="button" class="pbtn" id="sound" aria-pressed="true">Звук</button>
           <button type="button" class="pbtn" id="settings-open">Настройки</button>
@@ -109,16 +105,6 @@
     <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h2 id="settings-title">Настройки</h2>
 
-      <section class="set-block" id="set-account"></section>
-
-      <section class="set-block">
-        <label class="set-label" for="set-player">Имя игрока</label>
-        <div class="set-row">
-          <input type="text" id="set-player" maxlength="40" autocomplete="off" spellcheck="false">
-          <button type="button" class="btn" id="set-player-save">Сохранить</button>
-        </div>
-      </section>
-
       <section class="set-block">
         <label class="set-label" for="set-farm">Название фермы</label>
         <div class="set-row">
@@ -129,7 +115,7 @@
 
       <section class="set-block">
         <p class="set-label">Прогресс</p>
-        <p class="set-note" id="set-storage"></p>
+        <p class="set-note">Прогресс сохраняется в этом браузере каждые 5 секунд. Очистка данных сайта, режим инкогнито или другое устройство — и ферма начнётся заново.</p>
         <button type="button" class="btn btn-danger" id="set-reset">Сбросить прогресс</button>
       </section>
 
